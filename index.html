@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141214" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Abendakte" />
+  <title>Abendakte — Ein Abend. Ein Plan. Alles im Griff.</title>
+  <style>
+    :root {
+      --bg-canvas: #141214;
+      --bg-surface: #1d191c;
+      --bg-elevated: #272226;
+      --bg-paper: #ece9e6;
+      --ink-primary: #f4f1ee;
+      --ink-muted: #b3aba7;
+      --ink-on-paper: #191618;
+      --border: #332c31;
+      --aubergine: #3a2333;
+      --wine: #7d3b4c;
+      --steel: #657987;
+      --brass: #b89962;
+      --chalk: #ece9e6;
+      --radius: 12px;
+      --sidebar-w: 240px;
+      --header-h: 60px;
+      --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Shell */
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      height: var(--header-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; position: sticky; top: 0; z-index: 40;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-btn {
+      display: none; background: var(--bg-elevated); border: 1px solid var(--border);
+      color: var(--ink-primary); border-radius: 8px; padding: 6px 10px; font-size: 16px; cursor: pointer;
+    }
+    .brand { font-weight: 800; letter-spacing: 0.14em; font-size: 15px; color: var(--chalk); cursor: pointer; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .event-pill {
+      display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted);
+      background: var(--bg-canvas); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .event-pill strong { color: var(--brass); font-weight: 600; }
+
+    .body-wrap { display: flex; flex: 1; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+      color: var(--ink-muted); padding: 10px 12px; border-radius: 9px;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-elevated); color: var(--ink-primary); }
+    .nav-btn.active { background: var(--aubergine); border-color: var(--wine); color: var(--chalk); font-weight: 600; }
+    .nav-badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: var(--bg-canvas); color: var(--ink-muted);
+    }
+    .nav-btn.active .nav-badge { background: rgba(0,0,0,0.35); color: var(--brass); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border); padding-top: 12px; margin-top: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    /* Main */
+    .main { flex: 1; padding: 24px; max-width: 1180px; width: 100%; margin: 0 auto; }
+    .page-head {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .page-title { font-size: 24px; font-weight: 700; color: var(--chalk); }
+    .page-sub { font-size: 13px; color: var(--ink-muted); margin-top: 3px; }
+    .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 14px; font-weight: 600; color: var(--chalk); margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    .kpi-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-value { font-size: 26px; font-weight: 700; color: var(--chalk); margin: 6px 0 4px; }
+    .kpi-meta { font-size: 12px; color: var(--brass); }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    /* Forms & Buttons */
+    .btn {
+      background: var(--bg-elevated); border: 1px solid var(--border); color: var(--ink-primary);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn:hover { border-color: var(--steel); }
+    .btn-primary { background: var(--wine); border-color: var(--wine); color: #fff; }
+    .btn-brass { background: var(--brass); border-color: var(--brass); color: #191618; font-weight: 600; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-danger { background: transparent; border-color: #6b2e35; color: #e09199; }
+
+    input, select, textarea {
+      width: 100%; background: var(--bg-canvas); border: 1px solid var(--border);
+      color: var(--ink-primary); padding: 9px 11px; border-radius: 8px; font-size: 13px; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brass); }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .filter-bar input { max-width: 240px; }
+    .filter-bar select { width: auto; }
+
+    /* Tables & Lists */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--ink-muted); font-weight: 600; font-size: 12px; white-space: nowrap; }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--bg-elevated); color: var(--ink-muted); border: 1px solid var(--border);
+    }
+    .tag-wine { background: var(--aubergine); color: #e9c2cb; border-color: var(--wine); }
+    .tag-steel { background: #1e282f; color: #b7cad6; border-color: var(--steel); }
+    .tag-brass { background: #2c2618; color: var(--brass); border-color: #6b5933; }
+
+    .bar-bg { height: 10px; background: var(--bg-canvas); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: var(--brass); transition: width 0.25s; }
+    .bar-fill.over { background: var(--wine); }
+
+    .check-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-canvas); color: transparent; cursor: pointer; font-weight: 700;
+    }
+    .check-pill.on { background: var(--steel); border-color: var(--steel); color: #fff; }
+
+    .muted { color: var(--ink-muted); font-size: 12px; }
+    .strike { text-decoration: line-through; color: var(--ink-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--bg-paper); color: var(--ink-on-paper); padding: 10px 18px;
+      border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 100;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45); display: none;
+    }
+    .toast.show { display: block; }
+
+    /* Mobile Drawer */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45; }
+    @media (max-width: 860px) {
+      .menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed; left: 0; top: var(--header-h); bottom: 0; z-index: 50;
+        transform: translateX(-100%); transition: transform 0.2s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .kpi-grid, .two-col, .three-col { grid-template-columns: 1fr; }
+      .main { padding: 16px; }
+      .event-pill span { display: none; }
+    }
+
+    @media print {
+      .topbar, .sidebar, .btn, .filter-bar, .toast { display: none !important; }
+      body, .card, .kpi-card { background: #fff !important; color: #000 !important; border-color: #ccc !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="Menü">☰</button>
+      <div class="brand" onclick="activeTab='overview';render()">ABENDAKTE</div>
+    </div>
+    <div class="topbar-right">
+      <button class="event-pill" id="eventBtn">
+        <span id="eventTitlePill">Veranstaltung</span>
+        <strong id="eventDatePill">Datum setzen</strong>
+      </button>
+    </div>
+  </header>
+
+  <div class="body-wrap">
+    <div class="overlay" id="overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <ul class="nav-list" id="navList"></ul>
+      <div class="sidebar-footer">
+        <button class="btn btn-sm" id="printBtn">Ansicht drucken</button>
+        <button class="btn btn-sm" id="exportBtn">Backup (JSON)</button>
+        <button class="btn btn-sm" id="importBtn">Backup laden</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" />
+        <button class="btn btn-sm btn-danger" id="resetBtn">Beispieldaten</button>
+      </div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "abendakte_v2";
+
+const DEFAULT_STATE = {
+  event: {
+    name: "Abendakte — Gesellschaftsabend",
+    date: "2027-01-16",
+    location: "Norden, Ostfriesland",
+    budgetLimit: 450,
+    notes: "Ein Abend. Ein Plan. Alles im Griff."
+  },
+  sections: [
+    { id: "s1", title: "Empfang & Aperitif", time: "18:30", notes: "Begrüßung, Garderobe, erster Drink" },
+    { id: "s2", title: "Hauptteil & Dinner", time: "19:30", notes: "Gemeinsames Essen & Programm" },
+    { id: "s3", title: "Ausklang & Musik", time: "22:00", notes: "Playlist, Spiele & gemütlicher Abschluss" }
+  ],
+  guests: [
+    { id: "g1", name: "Finja", status: "zugesagt", invite: "versendet", phone: "", note: "Kein Fleisch", attendance: { s1: true, s2: true, s3: true } },
+    { id: "g2", name: "Erik", status: "zugesagt", invite: "versendet", phone: "", note: "", attendance: { s1: true, s2: true, s3: true } },
+    { id: "g3", name: "Mathis", status: "zugesagt", invite: "versendet", phone: "", note: "Bringt Box mit", attendance: { s1: true, s2: true, s3: false } },
+    { id: "g4", name: "Firas", status: "offen", invite: "versendet", phone: "", note: "", attendance: { s1: false, s2: true, s3: true } },
+    { id: "g5", name: "Maike", status: "zugesagt", invite: "versendet", phone: "", note: "", attendance: { s1: true, s2: true, s3: true } },
+    { id: "g6", name: "Lena", status: "offen", invite: "entwurf", phone: "", note: "", attendance: { s1: true, s2: true, s3: false } },
+    { id: "g7", name: "Orfeas", status: "zugesagt", invite: "versendet", phone: "", note: "", attendance: { s1: false, s2: false, s3: true } }
+  ],
+  ideas: [
+    { id: "i1", title: "Nebelmaschine anschaffen", estimated: 45, priority: "Mittel", convertedShoppingId: "sh1" },
+    { id: "i2", title: "Polaroid-Gästebuch", estimated: 32, priority: "Hoch", convertedShoppingId: null },
+    { id: "i3", title: "LED-Tischkerzen", estimated: 18, priority: "Niedrig", convertedShoppingId: null }
+  ],
+  shopping: [
+    { id: "sh1", ideaId: "i1", sectionId: "s3", title: "Nebelmaschine", category: "Technik", estimated: 45, bought: true },
+    { id: "sh2", ideaId: null, sectionId: "s1", title: "Aperitif & Getränke", category: "Getränke", estimated: 95, bought: false },
+    { id: "sh3", ideaId: null, sectionId: "s2", title: "Einkauf Menü & Snacks", category: "Essen", estimated: 140, bought: false }
+  ],
+  expenses: [
+    { id: "e1", shoppingId: "sh1", sectionId: "s3", title: "Nebelmaschine", amount: 39.99, date: "2026-12-26" },
+    { id: "e2", shoppingId: null, sectionId: "s1", title: "Servietten & Deko", amount: 24.50, date: "2026-12-25" }
+  ],
+  tasks: [
+    { id: "t1", title: "Einladungen an offene Gäste schicken", assignee: "Jonathan", priority: "Hoch", due: "2026-12-30", done: false },
+    { id: "t2", title: "Lichtstimmung & Musik testen", assignee: "Jonathan", priority: "Mittel", due: "2027-01-12", done: false },
+    { id: "t3", title: "Ablaufplan ausdrucken", assignee: "Jonathan", priority: "Niedrig", due: "2027-01-15", done: true }
+  ],
+  entertainment: [
+    { id: "en1", type: "Playlist", sectionId: "s1", title: "Empfang — Ruhig & Warm", detail: "45 Min., Spotify" },
+    { id: "en2", type: "Playlist", sectionId: "s3", title: "Hauptteil — Discofox & Party", detail: "120 Min., Spotify" },
+    { id: "en3", type: "Spiel", sectionId: "s2", title: "Rätselrunde zum Dinner", detail: "ca. 20 Min." }
+  ],
+  org: {
+    location: "Norden, Ostfriesland — Raum wird noch final bestuhlt",
+    food: "Fingerfood beim Empfang, warmes Hauptgericht, vegetarische Alternative eingeplant.",
+    decor: "Rauchschwarz, Weinrot & Messing-Akzente, gedimmtes Licht.",
+    docs: "Gästeliste, Ablaufplan, Einkaufsliste.",
+    notes: "Treffpunkt für Aufbau: 16:30 Uhr."
+  },
+  inviteTemplate: "Hey {NAME},\nich lade dich herzlich zu „{EVENT}“ am {DATE} ({LOCATION}) ein!\nGib mir kurz Bescheid, bei welchen Abschnitten du dabei bist.\nViele Grüße, Jonathan"
+};
+
+const NAV_ITEMS = [
+  { id: "overview", label: "Übersicht" },
+  { id: "program", label: "Programm" },
+  { id: "guests", label: "Gäste" },
+  { id: "invitations", label: "Einladungen" },
+  { id: "tasks", label: "Aufgaben" },
+  { id: "shopping", label: "Einkaufen" },
+  { id: "ideas", label: "Ideen" },
+  { id: "budget", label: "Budget" },
+  { id: "entertainment", label: "Unterhaltung" },
+  { id: "organization", label: "Organisation" }
+];
+
+let state = loadState();
+let activeTab = "overview";
+let guestFilter = { q: "", status: "alle" };
+let taskFilter = { q: "", status: "alle" };
+let shopFilter = { q: "", status: "alle" };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("abendakte_v1");
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+  } catch {
+    return structuredClone(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateHeader();
+  renderNav();
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function uid(prefix = "id") {
+  return prefix + "_" + Math.random().toString(36).slice(2, 9);
+}
+
+function eur(n) {
+  return Number(n || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const target = new Date(dateStr + "T00:00:00");
+  return Math.round((target - now) / 86400000);
+}
+
+function getTotals() {
+  const actualTotal = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const openShopping = state.shopping.filter(i => !i.bought);
+  const openShoppingEst = openShopping.reduce((s, i) => s + Number(i.estimated || 0), 0);
+  const plannedTotal = actualTotal + openShoppingEst;
+  const confirmedGuests = state.guests.filter(g => g.status === "zugesagt").length;
+  const costPerGuest = confirmedGuests > 0 ? actualTotal / confirmedGuests : 0;
+  const openTasks = state.tasks.filter(t => !t.done).length;
+  return { actualTotal, openShoppingEst, openShopping, plannedTotal, confirmedGuests, costPerGuest, openTasks };
+}
+
+function updateHeader() {
+  document.getElementById("eventTitlePill").textContent = state.event.name;
+  document.getElementById("eventDatePill").textContent = state.event.date || "Datum setzen";
+}
+
+function renderNav() {
+  const t = getTotals();
+  const counts = {
+    program: state.sections.length,
+    guests: state.guests.length,
+    tasks: t.openTasks,
+    shopping: t.openShopping.length,
+    ideas: state.ideas.length
+  };
+  document.getElementById("navList").innerHTML = NAV_ITEMS.map(item => `
+    <li>
+      <button class="nav-btn ${activeTab === item.id ? "active" : ""}" data-tab="${item.id}">
+        <span>${item.label}</span>
+        ${counts[item.id] !== undefined ? `<span class="nav-badge">${counts[item.id]}</span>` : ""}
+      </button>
+    </li>
+  `).join("");
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.onclick = () => {
+      activeTab = btn.dataset.tab;
+      closeDrawer();
+      render();
+    };
+  });
+}
+
+function closeDrawer() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("overlay").classList.remove("open");
+}
+
+document.getElementById("menuBtn").onclick = () => {
+  document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("overlay").classList.toggle("open");
+};
+document.getElementById("overlay").onclick = closeDrawer;
+document.getElementById("eventBtn").onclick = () => { activeTab = "organization"; render(); };
+document.getElementById("printBtn").onclick = () => window.print();
+
+document.getElementById("exportBtn").onclick = () => {
+  downloadFile("abendakte-backup.json", JSON.stringify(state, null, 2), "application/json");
+  toast("Backup exportiert");
+};
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      state = JSON.parse(r.result);
+      saveState(); render(); toast("Backup geladen");
+    } catch { alert("Ungültige JSON-Datei."); }
+  };
+  r.readAsText(file);
+};
+document.getElementById("resetBtn").onclick = () => {
+  if (!confirm("Alle aktuellen Daten mit den Beispieldaten überschreiben?")) return;
+  state = structuredClone(DEFAULT_STATE);
+  saveState(); render(); toast("Beispieldaten geladen");
+};
+
+function render() {
+  updateHeader();
+  renderNav();
+  const main = document.getElementById("main");
+  if (activeTab === "overview") return renderOverview(main);
+  if (activeTab === "program") return renderProgram(main);
+  if (activeTab === "guests") return renderGuests(main);
+  if (activeTab === "invitations") return renderInvitations(main);
+  if (activeTab === "tasks") return renderTasks(main);
+  if (activeTab === "shopping") return renderShopping(main);
+  if (activeTab === "ideas") return renderIdeas(main);
+  if (activeTab === "budget") return renderBudget(main);
+  if (activeTab === "entertainment") return renderEntertainment(main);
+  if (activeTab === "organization") return renderOrganization(main);
+}
+
+/* 1. ÜBERSICHT */
+function renderOverview(el) {
+  const t = getTotals();
+  const pct = state.event.budgetLimit > 0 ? Math.min(100, (t.actualTotal / state.event.budgetLimit) * 100) : 0;
+  const days = daysUntil(state.event.date);
+  const nextSections = state.sections.slice(0, 4);
+  const openTasks = state.tasks.filter(x => !x.done).slice(0, 5);
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Was steht noch an?</h1>
+        <div class="page-sub">
+          ${escapeHtml(state.event.name)} · ${escapeHtml(state.event.location)} · ${escapeHtml(state.event.date)}
+          ${days !== null ? ` · <strong>${days > 0 ? `Noch ${days} Tage` : days === 0 ? "Heute!" : `Vor ${Math.abs(days)} Tagen`}</strong>` : ""}
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="btn" onclick="activeTab='guests';render()">+ Gast</button>
+        <button class="btn" onclick="activeTab='shopping';render()">+ Einkauf</button>
+        <button class="btn btn-brass" onclick="activeTab='tasks';render()">+ Aufgabe</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Nächste Programmpunkte</span>
+        <button class="btn btn-sm" onclick="activeTab='program';render()">Alle anzeigen</button>
+      </div>
+      ${nextSections.length ? nextSections.map(s => `
+        <div class="item-row">
+          <div>
+            <strong>${escapeHtml(s.title)}</strong>
+            <div class="muted">${escapeHtml(s.notes)}</div>
+          </div>
+          <span class="tag tag-brass">${escapeHtml(s.time || "—")}</span>
+        </div>
+      `).join("") : `<div class="muted">Noch keine Programmpunkte angelegt.</div>`}
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Ausgaben</div>
+        <div class="kpi-value">${eur(t.actualTotal)}</div>
+        <div class="kpi-meta">Geplant: ${eur(t.plannedTotal)} / ${eur(state.event.budgetLimit)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Aufgaben</div>
+        <div class="kpi-value">${t.openTasks}</div>
+        <div class="kpi-meta">offen von ${state.tasks.length} gesamt</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Gäste</div>
+        <div class="kpi-value">${t.confirmedGuests}</div>
+        <div class="kpi-meta">zugesagt von ${state.guests.length} eingeladen</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">
+          <span>Offene Aufgaben</span>
+          <button class="btn btn-sm" onclick="activeTab='tasks';render()">Verwalten</button>
+        </div>
+        ${openTasks.length ? openTasks.map(tk => `
+          <div class="item-row">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+              <input type="checkbox" style="width:auto" data-toggle-task="${tk.id}" />
+              <span>${escapeHtml(tk.title)}</span>
+            </label>
+            <span class="tag">${escapeHtml(tk.assignee)}</span>
+          </div>
+        `).join("") : `<div class="muted">Alles erledigt!</div>`}
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Budgetentwicklung</span>
+          <button class="btn btn-sm" onclick="activeTab='budget';render()">Details</button>
+        </div>
+        <div style="margin-bottom:8px;display:flex;justify-content:space-between;font-size:13px;">
+          <span>Ist-Ausgaben</span>
+          <strong>${eur(t.actualTotal)} (${pct.toFixed(0)}%)</strong>
+        </div>
+        <div class="bar-bg" style="margin-bottom:14px;">
+          <div class="bar-fill ${t.actualTotal > state.event.budgetLimit ? "over" : ""}" style="width:${pct}%"></div>
+        </div>
+        <div class="muted">Offene Einkäufe (geschätzt): ${eur(t.openShoppingEst)}</div>
+        <div class="muted" style="margin-top:4px;">Verbleibend vom Limit: ${eur(state.event.budgetLimit - t.actualTotal)}</div>
+        <div class="muted" style="margin-top:4px;">Kosten pro zugesagtem Gast: ${eur(t.costPerGuest)}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Zeitplan</div>
+      ${state.sections.map(s => {
+        const count = state.guests.filter(g => g.attendance?.[s.id]).length;
+        return `<div class="item-row">
+          <div><strong>${escapeHtml(s.time || "—")}</strong> — ${escapeHtml(s.title)}</div>
+          <span class="tag tag-steel">${count} Gäste</span>
+        </div>`;
+      }).join("")}
+    </div>
+  `;
+
+  el.querySelectorAll("[data-toggle-task]").forEach(cb => {
+    cb.onchange = () => {
+      const tk = state.tasks.find(x => x.id === cb.dataset.toggleTask);
+      if (tk) { tk.done = true; saveState(); render(); toast("Aufgabe erledigt"); }
+    };
+  });
+}
+
+/* 2. PROGRAMM */
+function renderProgram(el) {
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Programm & Abschnitte</h1><div class="page-sub">Veranstaltungsabschnitte anlegen, sortieren & bearbeiten</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Neuen Abschnitt anlegen</div>
+      <div class="form-row">
+        <input id="secTitle" placeholder="Titel (z. B. Empfang)" />
+        <input id="secTime" placeholder="Uhrzeit (z. B. 19:00)" />
+        <input id="secNotes" placeholder="Notiz / Ablauf" />
+      </div>
+      <button class="btn btn-primary" id="addSecBtn">Abschnitt hinzufügen</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Tagesablauf (${state.sections.length})</div>
+      ${state.sections.map((s, idx) => {
+        const count = state.guests.filter(g => g.attendance?.[s.id]).length;
+        return `
+          <div class="item-row">
+            <div>
+              <span class="tag tag-brass">${escapeHtml(s.time || "—")}</span>
+              <strong style="margin-left:8px">${escapeHtml(s.title)}</strong>
+              <span class="tag tag-steel" style="margin-left:6px">${count} Gäste</span>
+              <div class="muted" style="margin-top:4px">${escapeHtml(s.notes)}</div>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm" data-move="${idx}:-1" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button class="btn btn-sm" data-move="${idx}:1" ${idx === state.sections.length - 1 ? "disabled" : ""}>↓</button>
+              <button class="btn btn-sm" data-edit-sec="${s.id}">Bearbeiten</button>
+              <button class="btn btn-sm btn-danger" data-del-sec="${s.id}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  document.getElementById("addSecBtn").onclick = () => {
+    const title = document.getElementById("secTitle").value.trim();
+    if (!title) return;
+    state.sections.push({
+      id: uid("s"), title,
+      time: document.getElementById("secTime").value.trim(),
+      notes: document.getElementById("secNotes").value.trim()
+    });
+    saveState(); render(); toast("Abschnitt angelegt");
+  };
+  el.querySelectorAll("[data-move]").forEach(b => b.onclick = () => {
+    const [i, dir] = b.dataset.move.split(":").map(Number);
+    const j = i + dir;
+    if (j < 0 || j >= state.sections.length) return;
+    [state.sections[i], state.sections[j]] = [state.sections[j], state.sections[i]];
+    saveState(); render();
+  });
+  el.querySelectorAll("[data-edit-sec]").forEach(b => b.onclick = () => {
+    const s = state.sections.find(x => x.id === b.dataset.editSec);
+    if (!s) return;
+    const nt = prompt("Titel:", s.title); if (nt === null) return;
+    const ntm = prompt("Uhrzeit:", s.time); if (ntm === null) return;
+    const nn = prompt("Notiz:", s.notes); if (nn === null) return;
+    s.title = nt.trim() || s.title; s.time = ntm.trim(); s.notes = nn.trim();
+    saveState(); render(); toast("Abschnitt aktualisiert");
+  });
+  el.querySelectorAll("[data-del-sec]").forEach(b => b.onclick = () => {
+    if (!confirm("Abschnitt wirklich löschen?")) return;
+    state.sections = state.sections.filter(x => x.id !== b.dataset.delSec);
+    saveState(); render();
+  });
+}
+
+/* 3. GÄSTE */
+function renderGuests(el) {
+  const filtered = state.guests.filter(g => {
+    const matchQ = !guestFilter.q || g.name.toLowerCase().includes(guestFilter.q.toLowerCase()) || (g.note || "").toLowerCase().includes(guestFilter.q.toLowerCase());
+    const matchS = guestFilter.status === "alle" || g.status === guestFilter.status;
+    return matchQ && matchS;
+  });
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Gäste & Abschnittsteilnahme</h1><div class="page-sub">Gästeprofile, Status & Matrix je Programmabschnitt</div></div>
+      <div class="head-actions">
+        <button class="btn btn-sm" id="exportGuestsCsv">CSV exportieren</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Gast hinzufügen</div>
+      <div class="form-row">
+        <input id="gName" placeholder="Name" />
+        <select id="gStatus">
+          <option value="offen">offen</option>
+          <option value="zugesagt">zugesagt</option>
+          <option value="abgesagt">abgesagt</option>
+        </select>
+        <input id="gPhone" placeholder="Telefon (optional, für WhatsApp)" />
+        <input id="gNote" placeholder="Hinweis (z. B. Allergie)" />
+      </div>
+      <button class="btn btn-primary" id="addGuestBtn">Gast speichern</button>
+    </div>
+    <div class="card">
+      <div class="filter-bar">
+        <input id="gfQ" placeholder="Gäste suchen..." value="${escapeHtml(guestFilter.q)}" />
+        <select id="gfS">
+          <option value="alle" ${guestFilter.status === "alle" ? "selected" : ""}>Alle Status</option>
+          <option value="zugesagt" ${guestFilter.status === "zugesagt" ? "selected" : ""}>Zugesagt</option>
+          <option value="offen" ${guestFilter.status === "offen" ? "selected" : ""}>Offen</option>
+          <option value="abgesagt" ${guestFilter.status === "abgesagt" ? "selected" : ""}>Abgesagt</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Gast</th>
+              <th>Status</th>
+              ${state.sections.map(s => `<th>${escapeHtml(s.title)}</th>`).join("")}
+              <th>Aktion</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(g => `
+              <tr>
+                <td><strong>${escapeHtml(g.name)}</strong><div class="muted">${escapeHtml(g.note)}</div></td>
+                <td>
+                  <select data-gstatus="${g.id}" style="width:auto;padding:4px 8px">
+                    ${["offen", "zugesagt", "abgesagt"].map(st => `<option value="${st}" ${g.status === st ? "selected" : ""}>${st}</option>`).join("")}
+                  </select>
+                </td>
+                ${state.sections.map(s => {
+                  const on = !!g.attendance?.[s.id];
+                  return `<td><button class="check-pill ${on ? "on" : ""}" data-att="${g.id}:${s.id}">✓</button></td>`;
+                }).join("")}
+                <td>
+                  <div class="item-actions" style="justify-content:flex-start">
+                    <button class="btn btn-sm" data-edit-guest="${g.id}">✎</button>
+                    <button class="btn btn-sm btn-danger" data-del-guest="${g.id}">✕</button>
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById("gfQ").oninput = (e) => { guestFilter.q = e.target.value; renderGuests(el); };
+  document.getElementById("gfS").onchange = (e) => { guestFilter.status = e.target.value; renderGuests(el); };
+  document.getElementById("exportGuestsCsv").onclick = () => {
+    const header = ["Name", "Status", "Einladung", "Telefon", "Notiz", ...state.sections.map(s => s.title)];
+    const rows = state.guests.map(g => [g.name, g.status, g.invite, g.phone || "", g.note || "", ...state.sections.map(s => g.attendance?.[s.id] ? "Ja" : "Nein")]);
+    const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(";")).join("\n");
+    downloadFile("abendakte-gaeste.csv", csv, "text/csv;charset=utf-8");
+    toast("Gästeliste als CSV exportiert");
+  };
+  document.getElementById("addGuestBtn").onclick = () => {
+    const name = document.getElementById("gName").value.trim();
+    if (!name) return;
+    const attendance = {};
+    state.sections.forEach(s => attendance[s.id] = false);
+    state.guests.push({
+      id: uid("g"), name,
+      status: document.getElementById("gStatus").value,
+      invite: "entwurf",
+      phone: document.getElementById("gPhone").value.trim(),
+      note: document.getElementById("gNote").value.trim(),
+      attendance
+    });
+    saveState(); render(); toast("Gast gespeichert");
+  };
+  el.querySelectorAll("[data-gstatus]").forEach(sel => sel.onchange = () => {
+    const g = state.guests.find(x => x.id === sel.dataset.gstatus);
+    if (g) { g.status = sel.value; saveState(); toast("Status geändert"); }
+  });
+  el.querySelectorAll("[data-att]").forEach(btn => btn.onclick = () => {
+    const [gid, sid] = btn.dataset.att.split(":");
+    const g = state.guests.find(x => x.id === gid);
+    if (g) { g.attendance = g.attendance || {}; g.attendance[sid] = !g.attendance[sid]; saveState(); render(); }
+  });
+  el.querySelectorAll("[data-edit-guest]").forEach(b => b.onclick = () => {
+    const g = state.guests.find(x => x.id === b.dataset.editGuest);
+    if (!g) return;
+    const nn = prompt("Name:", g.name); if (nn === null) return;
+    const np = prompt("Telefon:", g.phone || ""); if (np === null) return;
+    const no = prompt("Notiz:", g.note || ""); if (no === null) return;
+    g.name = nn.trim() || g.name; g.phone = np.trim(); g.note = no.trim();
+    saveState(); render(); toast("Gast aktualisiert");
+  });
+  el.querySelectorAll("[data-del-guest]").forEach(b => b.onclick = () => {
+    if (!confirm("Gast wirklich entfernen?")) return;
+    state.guests = state.guests.filter(x => x.id !== b.dataset.delGuest);
+    saveState(); render();
+  });
+}
+
+/* 4. EINLADUNGEN */
+function renderInvitations(el) {
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Einladungen</h1><div class="page-sub">Vorlage, WhatsApp-Direktlink & Versandübersicht</div></div>
+      <div class="head-actions">
+        <button class="btn btn-sm" id="markAllSent">Alle als versendet</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Einladungstext-Vorlage</div>
+      <textarea id="invTpl" rows="4">${escapeHtml(state.inviteTemplate)}</textarea>
+      <div class="muted" style="margin:6px 0 10px">Platzhalter: {NAME}, {EVENT}, {DATE}, {LOCATION}</div>
+      <button class="btn btn-primary" id="saveTplBtn">Vorlage speichern</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Versandstatus je Gast</div>
+      ${state.guests.map(g => {
+        const text = state.inviteTemplate
+          .replaceAll("{NAME}", g.name)
+          .replaceAll("{EVENT}", state.event.name)
+          .replaceAll("{DATE}", state.event.date)
+          .replaceAll("{LOCATION}", state.event.location);
+        const waUrl = `https://wa.me/${(g.phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+        return `
+          <div class="item-row">
+            <div>
+              <strong>${escapeHtml(g.name)}</strong>
+              <span class="tag ${g.invite === "versendet" ? "tag-steel" : ""}" style="margin-left:8px">${escapeHtml(g.invite)}</span>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm" data-copy-inv="${g.id}">Text kopieren</button>
+              <a class="btn btn-sm" href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>
+              <button class="btn btn-sm btn-primary" data-toggle-inv="${g.id}">${g.invite === "versendet" ? "Entwurf" : "Versendet"}</button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  document.getElementById("saveTplBtn").onclick = () => {
+    state.inviteTemplate = document.getElementById("invTpl").value;
+    saveState(); toast("Vorlage gespeichert");
+  };
+  document.getElementById("markAllSent").onclick = () => {
+    state.guests.forEach(g => g.invite = "versendet");
+    saveState(); render(); toast("Alle als versendet markiert");
+  };
+  el.querySelectorAll("[data-toggle-inv]").forEach(b => b.onclick = () => {
+    const g = state.guests.find(x => x.id === b.dataset.toggleInv);
+    if (g) { g.invite = g.invite === "versendet" ? "entwurf" : "versendet"; saveState(); render(); }
+  });
+  el.querySelectorAll("[data-copy-inv]").forEach(b => b.onclick = () => {
+    const g = state.guests.find(x => x.id === b.dataset.copyInv);
+    const txt = state.inviteTemplate
+      .replaceAll("{NAME}", g.name)
+      .replaceAll("{EVENT}", state.event.name)
+      .replaceAll("{DATE}", state.event.date)
+      .replaceAll("{LOCATION}", state.event.location);
+    navigator.clipboard?.writeText(txt);
+    toast("Text für " + g.name + " kopiert");
+  });
+}
+
+/* 5. AUFGABEN */
+function renderTasks(el) {
+  const filtered = state.tasks.filter(t => {
+    const mq = !taskFilter.q || t.title.toLowerCase().includes(taskFilter.q.toLowerCase()) || (t.assignee || "").toLowerCase().includes(taskFilter.q.toLowerCase());
+    const ms = taskFilter.status === "alle" || (taskFilter.status === "offen" ? !t.done : t.done);
+    return mq && ms;
+  });
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Aufgaben & Checklisten</h1><div class="page-sub">Prioritäten, Zuständigkeiten & Fristen</div></div>
+    </div>
+    <div class="card">
+      <div class="form-row">
+        <input id="tTitle" placeholder="Neue Aufgabe..." />
+        <input id="tAssignee" placeholder="Zuständig" value="Jonathan" />
+        <select id="tPrio"><option>Hoch</option><option selected>Mittel</option><option>Niedrig</option></select>
+        <input id="tDue" type="date" />
+      </div>
+      <button class="btn btn-primary" id="addTaskBtn">Aufgabe hinzufügen</button>
+    </div>
+    <div class="card">
+      <div class="filter-bar">
+        <input id="tfQ" placeholder="Aufgaben suchen..." value="${escapeHtml(taskFilter.q)}" />
+        <select id="tfS">
+          <option value="alle" ${taskFilter.status === "alle" ? "selected" : ""}>Alle</option>
+          <option value="offen" ${taskFilter.status === "offen" ? "selected" : ""}>Offen</option>
+          <option value="erledigt" ${taskFilter.status === "erledigt" ? "selected" : ""}>Erledigt</option>
+        </select>
+      </div>
+      ${filtered.map(t => `
+        <div class="item-row">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+            <input type="checkbox" style="width:auto" ${t.done ? "checked" : ""} data-tk="${t.id}" />
+            <div>
+              <span class="${t.done ? "strike" : ""}"><strong>${escapeHtml(t.title)}</strong></span>
+              <div class="muted">${t.due ? `Fällig: ${escapeHtml(t.due)} · ` : ""}${escapeHtml(t.priority || "Mittel")}</div>
+            </div>
+          </label>
+          <div class="item-actions">
+            <span class="tag">${escapeHtml(t.assignee)}</span>
+            <button class="btn btn-sm btn-danger" data-del-tk="${t.id}">✕</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  document.getElementById("tfQ").oninput = (e) => { taskFilter.q = e.target.value; renderTasks(el); };
+  document.getElementById("tfS").onchange = (e) => { taskFilter.status = e.target.value; renderTasks(el); };
+  document.getElementById("addTaskBtn").onclick = () => {
+    const title = document.getElementById("tTitle").value.trim();
+    if (!title) return;
+    state.tasks.push({
+      id: uid("t"), title,
+      assignee: document.getElementById("tAssignee").value.trim() || "Jonathan",
+      priority: document.getElementById("tPrio").value,
+      due: document.getElementById("tDue").value,
+      done: false
+    });
+    saveState(); render(); toast("Aufgabe angelegt");
+  };
+  el.querySelectorAll("[data-tk]").forEach(cb => cb.onchange = () => {
+    const tk = state.tasks.find(x => x.id === cb.dataset.tk);
+    if (tk) { tk.done = cb.checked; saveState(); render(); }
+  });
+  el.querySelectorAll("[data-del-tk]").forEach(b => b.onclick = () => {
+    state.tasks = state.tasks.filter(x => x.id !== b.dataset.delTk);
+    saveState(); render();
+  });
+}
+
+/* 6. EINKAUFEN */
+function renderShopping(el) {
+  const filtered = state.shopping.filter(i => {
+    const mq = !shopFilter.q || i.title.toLowerCase().includes(shopFilter.q.toLowerCase()) || (i.category || "").toLowerCase().includes(shopFilter.q.toLowerCase());
+    const ms = shopFilter.status === "alle" || (shopFilter.status === "offen" ? !i.bought : i.bought);
+    return mq && ms;
+  });
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Einkaufsliste</h1><div class="page-sub">Beim Abhaken wird genau eine Ausgabe ins Budget gebucht</div></div>
+    </div>
+    <div class="card">
+      <div class="form-row">
+        <input id="shTitle" placeholder="Artikel" />
+        <input id="shCat" placeholder="Kategorie" value="Allgemein" />
+        <input id="shEst" type="number" step="0.01" placeholder="Geschätzt (€)" />
+        <select id="shSec">
+          <option value="">Ohne Abschnitt</option>
+          ${state.sections.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join("")}
+        </select>
+      </div>
+      <button class="btn btn-primary" id="addShBtn">Zur Einkaufsliste</button>
+    </div>
+    <div class="card">
+      <div class="filter-bar">
+        <input id="sfQ" placeholder="Einkauf suchen..." value="${escapeHtml(shopFilter.q)}" />
+        <select id="sfS">
+          <option value="alle" ${shopFilter.status === "alle" ? "selected" : ""}>Alle</option>
+          <option value="offen" ${shopFilter.status === "offen" ? "selected" : ""}>Offen</option>
+          <option value="gekauft" ${shopFilter.status === "gekauft" ? "selected" : ""}>Gekauft</option>
+        </select>
+      </div>
+      ${filtered.map(item => {
+        const sec = state.sections.find(s => s.id === item.sectionId);
+        return `
+          <div class="item-row">
+            <div>
+              <strong class="${item.bought ? "strike" : ""}">${escapeHtml(item.title)}</strong>
+              <span class="tag" style="margin-left:6px">${escapeHtml(item.category)}</span>
+              ${sec ? `<span class="tag tag-steel" style="margin-left:4px">${escapeHtml(sec.title)}</span>` : ""}
+              <div class="muted">Geschätzt: ${eur(item.estimated)}</div>
+            </div>
+            <div class="item-actions">
+              ${!item.bought
+                ? `<button class="btn btn-sm btn-brass" data-buy="${item.id}">Gekauft & buchen</button>`
+                : `<span class="tag tag-wine">Verbucht</span>`}
+              <button class="btn btn-sm btn-danger" data-del-sh="${item.id}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  document.getElementById("sfQ").oninput = (e) => { shopFilter.q = e.target.value; renderShopping(el); };
+  document.getElementById("sfS").onchange = (e) => { shopFilter.status = e.target.value; renderShopping(el); };
+  document.getElementById("addShBtn").onclick = () => {
+    const title = document.getElementById("shTitle").value.trim();
+    if (!title) return;
+    state.shopping.push({
+      id: uid("sh"), ideaId: null,
+      sectionId: document.getElementById("shSec").value || null,
+      title, category: document.getElementById("shCat").value.trim() || "Allgemein",
+      estimated: Number(document.getElementById("shEst").value || 0),
+      bought: false
+    });
+    saveState(); render(); toast("Zur Einkaufsliste hinzugefügt");
+  };
+  el.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
+    const item = state.shopping.find(x => x.id === b.dataset.buy);
+    if (!item || item.bought) return;
+    const priceStr = prompt(`Tatsächlicher Kaufpreis für „${item.title}“ in €:`, String(item.estimated));
+    if (priceStr === null) return;
+    const amount = Number(priceStr.replace(",", "."));
+    if (isNaN(amount)) return;
+    item.bought = true;
+    const already = state.expenses.find(e => e.shoppingId === item.id);
+    if (!already) {
+      state.expenses.push({ id: uid("e"), shoppingId: item.id, sectionId: item.sectionId, title: item.title, amount, date: new Date().toISOString().slice(0, 10) });
+    }
+    saveState(); render(); toast("Gekauft & ins Budget gebucht");
+  });
+  el.querySelectorAll("[data-del-sh]").forEach(b => b.onclick = () => {
+    state.shopping = state.shopping.filter(x => x.id !== b.dataset.delSh);
+    saveState(); render();
+  });
+}
+
+/* 7. IDEEN */
+function renderIdeas(el) {
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Ideensammlung</h1><div class="page-sub">Was könnte angeschafft werden? Per Klick auf die Einkaufsliste schieben.</div></div>
+    </div>
+    <div class="card">
+      <div class="form-row">
+        <input id="idTitle" placeholder="Idee (z. B. Nebelmaschine)" />
+        <input id="idEst" type="number" step="0.01" placeholder="Geschätzt (€)" />
+        <select id="idPrio"><option>Hoch</option><option selected>Mittel</option><option>Niedrig</option></select>
+      </div>
+      <button class="btn btn-primary" id="addIdeaBtn">Idee speichern</button>
+    </div>
+    <div class="card">
+      ${state.ideas.map(i => `
+        <div class="item-row">
+          <div>
+            <strong>${escapeHtml(i.title)}</strong>
+            <span class="tag tag-brass" style="margin-left:6px">${escapeHtml(i.priority)}</span>
+            <div class="muted">Geschätzt: ${eur(i.estimated)}</div>
+          </div>
+          <div class="item-actions">
+            ${i.convertedShoppingId
+              ? `<span class="tag tag-steel">Auf Einkaufsliste</span>`
+              : `<button class="btn btn-sm btn-brass" data-conv="${i.id}">→ Einkauf</button>`}
+            <button class="btn btn-sm btn-danger" data-del-id="${i.id}">✕</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  document.getElementById("addIdeaBtn").onclick = () => {
+    const title = document.getElementById("idTitle").value.trim();
+    if (!title) return;
+    state.ideas.push({ id: uid("i"), title, estimated: Number(document.getElementById("idEst").value || 0), priority: document.getElementById("idPrio").value, convertedShoppingId: null });
+    saveState(); render(); toast("Idee gespeichert");
+  };
+  el.querySelectorAll("[data-conv]").forEach(b => b.onclick = () => {
+    const idea = state.ideas.find(x => x.id === b.dataset.conv);
+    if (!idea || idea.convertedShoppingId) return;
+    const sid = uid("sh");
+    state.shopping.push({ id: sid, ideaId: idea.id, sectionId: null, title: idea.title, category: "Idee", estimated: idea.estimated, bought: false });
+    idea.convertedShoppingId = sid;
+    saveState(); render(); toast("Auf Einkaufsliste übertragen");
+  });
+  el.querySelectorAll("[data-del-id]").forEach(b => b.onclick = () => {
+    state.ideas = state.ideas.filter(x => x.id !== b.dataset.delId);
+    saveState(); render();
+  });
+}
+
+/* 8. BUDGET (inkl. SVG-Chart & CSV) */
+function renderBudget(el) {
+  const t = getTotals();
+  const bySection = state.sections.map(s => ({
+    title: s.title,
+    actual: state.expenses.filter(e => e.sectionId === s.id).reduce((sum, e) => sum + Number(e.amount || 0), 0),
+    planned: state.shopping.filter(i => i.sectionId === s.id && !i.bought).reduce((sum, i) => sum + Number(i.estimated || 0), 0)
+  }));
+  const maxVal = Math.max(10, ...bySection.map(x => x.actual + x.planned));
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Budget & Ausgaben</h1><div class="page-sub">Gesamtkosten, Abschnittskosten & tatsächliche Ausgaben</div></div>
+      <div class="head-actions">
+        <button class="btn btn-sm" id="exportBudgetCsv">CSV exportieren</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Tatsächliche Ausgaben</div><div class="kpi-value">${eur(t.actualTotal)}</div><div class="kpi-meta">${state.expenses.length} Buchungen</div></div>
+      <div class="kpi-card"><div class="kpi-label">Offene Einkäufe (Est.)</div><div class="kpi-value">${eur(t.openShoppingEst)}</div><div class="kpi-meta">Gesamt geplant: ${eur(t.plannedTotal)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pro zugesagtem Gast</div><div class="kpi-value">${eur(t.costPerGuest)}</div><div class="kpi-meta">bei ${t.confirmedGuests} Gästen</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Budgetverteilung je Abschnitt</div>
+      ${bySection.map(x => {
+        const wAct = (x.actual / maxVal) * 100;
+        const wPlan = (x.planned / maxVal) * 100;
+        return `
+          <div style="margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+              <strong>${escapeHtml(x.title)}</strong>
+              <span>${eur(x.actual)} <span class="muted">(+ ${eur(x.planned)} offen)</span></span>
+            </div>
+            <div style="display:flex;height:12px;background:var(--bg-canvas);border-radius:999px;overflow:hidden;border:1px solid var(--border)">
+              <div style="width:${wAct}%;background:var(--wine)"></div>
+              <div style="width:${wPlan}%;background:var(--brass)"></div>
+            </div>
+          </div>
+        `;
+      }).join("")}
+      <div class="muted" style="margin-top:6px"><span style="color:#e9c2cb">■</span> Ist-Ausgaben &nbsp;&nbsp; <span style="color:var(--brass)">■</span> Offene Einkäufe (geschätzt)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Gesamtbudget anpassen & Ausgabe direkt buchen</div>
+      <div class="form-row">
+        <input id="budLimit" type="number" value="${state.event.budgetLimit}" />
+        <button class="btn" id="saveLimitBtn">Budgetgrenze speichern</button>
+      </div>
+      <div class="form-row" style="margin-top:12px">
+        <input id="expTitle" placeholder="Direkte Ausgabe (z. B. Deko)" />
+        <input id="expAmt" type="number" step="0.01" placeholder="Betrag (€)" />
+        <select id="expSec">
+          <option value="">Ohne Abschnitt</option>
+          ${state.sections.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join("")}
+        </select>
+      </div>
+      <button class="btn btn-primary" id="addExpBtn">Ausgabe verbuchen</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ausgabenübersicht</div>
+      ${state.expenses.map(e => `
+        <div class="item-row">
+          <div><strong>${escapeHtml(e.title)}</strong><div class="muted">${escapeHtml(e.date)} ${e.shoppingId ? "· aus Einkauf" : ""}</div></div>
+          <div class="item-actions">
+            <strong>${eur(e.amount)}</strong>
+            <button class="btn btn-sm btn-danger" data-del-exp="${e.id}">✕</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  document.getElementById("exportBudgetCsv").onclick = () => {
+    const header = ["Titel", "Betrag", "Datum", "Quelle"];
+    const rows = state.expenses.map(e => [e.title, e.amount.toFixed(2).replace(".", ","), e.date, e.shoppingId ? "Einkauf" : "Direkt"]);
+    const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(";")).join("\n");
+    downloadFile("abendakte-budget.csv", csv, "text/csv;charset=utf-8");
+    toast("Budget als CSV exportiert");
+  };
+  document.getElementById("saveLimitBtn").onclick = () => {
+    state.event.budgetLimit = Number(document.getElementById("budLimit").value || 0);
+    saveState(); render(); toast("Budgetgrenze gespeichert");
+  };
+  document.getElementById("addExpBtn").onclick = () => {
+    const title = document.getElementById("expTitle").value.trim();
+    const amount = Number(document.getElementById("expAmt").value || 0);
+    if (!title || !amount) return;
+    state.expenses.push({ id: uid("e"), shoppingId: null, sectionId: document.getElementById("expSec").value || null, title, amount, date: new Date().toISOString().slice(0, 10) });
+    saveState(); render(); toast("Ausgabe verbucht");
+  };
+  el.querySelectorAll("[data-del-exp]").forEach(b => b.onclick = () => {
+    state.expenses = state.expenses.filter(x => x.id !== b.dataset.delExp);
+    saveState(); render();
+  });
+}
+
+/* 9. UNTERHALTUNG */
+function renderEntertainment(el) {
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Unterhaltung</h1><div class="page-sub">Musik, Playlists & Spiele je Abschnitt</div></div>
+    </div>
+    <div class="card">
+      <div class="form-row">
+        <select id="enType"><option>Playlist</option><option>Musik</option><option>Spiel</option></select>
+        <input id="enTitle" placeholder="Titel" />
+        <input id="enDetail" placeholder="Details / Link / Dauer" />
+        <select id="enSec">
+          <option value="">Ohne Abschnitt</option>
+          ${state.sections.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join("")}
+        </select>
+      </div>
+      <button class="btn btn-primary" id="addEnBtn">Hinzufügen</button>
+    </div>
+    <div class="card">
+      ${state.entertainment.map(x => {
+        const sec = state.sections.find(s => s.id === x.sectionId);
+        return `
+          <div class="item-row">
+            <div>
+              <span class="tag tag-steel">${escapeHtml(x.type)}</span>
+              ${sec ? `<span class="tag" style="margin-left:4px">${escapeHtml(sec.title)}</span>` : ""}
+              <strong style="margin-left:8px">${escapeHtml(x.title)}</strong>
+              <div class="muted">${escapeHtml(x.detail)}</div>
+            </div>
+            <button class="btn btn-sm btn-danger" data-del-en="${x.id}">✕</button>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  document.getElementById("addEnBtn").onclick = () => {
+    const title = document.getElementById("enTitle").value.trim();
+    if (!title) return;
+    state.entertainment.push({
+      id: uid("en"),
+      type: document.getElementById("enType").value,
+      sectionId: document.getElementById("enSec").value || null,
+      title, detail: document.getElementById("enDetail").value.trim()
+    });
+    saveState(); render(); toast("Eintrag gespeichert");
+  };
+  el.querySelectorAll("[data-del-en]").forEach(b => b.onclick = () => {
+    state.entertainment = state.entertainment.filter(x => x.id !== b.dataset.delEn);
+    saveState(); render();
+  });
+}
+
+/* 10. ORGANISATION */
+function renderOrganization(el) {
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1 class="page-title">Organisation & Stammdaten</h1><div class="page-sub">Location, Essen & Getränke, Dekoration, Dokumente & Notizen</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Veranstaltungsdaten</div>
+      <div class="form-row">
+        <div><label class="muted">Name</label><input id="evName" value="${escapeHtml(state.event.name)}" /></div>
+        <div><label class="muted">Datum</label><input id="evDate" type="date" value="${escapeHtml(state.event.date)}" /></div>
+        <div><label class="muted">Location</label><input id="evLoc" value="${escapeHtml(state.event.location)}" /></div>
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr;margin-top:10px">
+        <div><label class="muted">Location-Details</label><textarea id="orgLoc" rows="2">${escapeHtml(state.org.location)}</textarea></div>
+        <div><label class="muted">Essen & Getränke</label><textarea id="orgFood" rows="2">${escapeHtml(state.org.food)}</textarea></div>
+        <div><label class="muted">Dekoration</label><textarea id="orgDecor" rows="2">${escapeHtml(state.org.decor)}</textarea></div>
+        <div><label class="muted">Dokumente & Links</label><textarea id="orgDocs" rows="2">${escapeHtml(state.org.docs)}</textarea></div>
+        <div><label class="muted">Notizen</label><textarea id="orgNotes" rows="3">${escapeHtml(state.org.notes)}</textarea></div>
+      </div>
+      <button class="btn btn-primary" id="saveOrgBtn">Alles speichern</button>
+    </div>
+  `;
+  document.getElementById("saveOrgBtn").onclick = () => {
+    state.event.name = document.getElementById("evName").value.trim() || "Veranstaltung";
+    state.event.date = document.getElementById("evDate").value;
+    state.event.location = document.getElementById("evLoc").value.trim();
+    state.org.location = document.getElementById("orgLoc").value;
+    state.org.food = document.getElementById("orgFood").value;
+    state.org.decor = document.getElementById("orgDecor").value;
+    state.org.docs = document.getElementById("orgDocs").value;
+    state.org.notes = document.getElementById("orgNotes").value;
+    saveState(); toast("Organisationsdaten gespeichert");
+  };
+}
+
+render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
